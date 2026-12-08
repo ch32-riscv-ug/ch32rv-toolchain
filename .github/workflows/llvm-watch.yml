@@ -1,0 +1,66 @@
+# Open an issue when LLVM publishes a release newer than the one the latest
+# ch32rv-toolchain release is built from. It only reports: whether and when to
+# build on it (push a tag v<LLVM version>-1) stays a decision made by hand.
+#
+# One issue per LLVM version: an issue for that version, open or closed, stops
+# a second one, so closing it without a release is fine.
+name: llvm-watch
+
+on:
+  schedule:
+    - cron: "17 0 * * *"   # every day, 00:17 UTC (09:17 JST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare with the latest LLVM release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The newest x.y.z among release tags; ours are v<x.y.z>-<build>.
+          newest() { sed -n "s/^$1\([0-9]*\.[0-9]*\.[0-9]*\)$2\$/\1/p" | sort -V | tail -1; }
+          ours=$(gh api "repos/$REPO/releases?per_page=100" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' | newest v '-[0-9]*')
+          upstream=$(gh api "repos/llvm/llvm-project/releases?per_page=100" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' | newest llvmorg- '')
+          echo "ours: ${ours:-?}, LLVM: ${upstream:-?}"
+          if [ -z "$ours" ] || [ -z "$upstream" ]; then
+            echo "could not read the versions" >&2
+            exit 1
+          fi
+          if [ "$(printf '%s\n%s\n' "$ours" "$upstream" | sort -V | tail -1)" = "$ours" ]; then
+            echo "up to date"
+            exit 0
+          fi
+
+          title="LLVM $upstream is out"
+          if gh api --paginate "repos/$REPO/issues?state=all&per_page=100" \
+               --jq '.[].title' | grep -qxF "$title"; then
+            echo "an issue for LLVM $upstream exists already"
+            exit 0
+          fi
+
+          body=$(cat <<EOF
+          LLVM $upstream has been released; the latest ch32rv-toolchain release is built from LLVM $ours.
+
+          - Release: https://github.com/llvm/llvm-project/releases/tag/llvmorg-$upstream
+          - Changes: https://github.com/llvm/llvm-project/compare/llvmorg-$ours...llvmorg-$upstream
+
+          Before tagging \`v$upstream-1\`:
+          - [ ] every patch in \`patches/\` still applies (\`patch -p1 --forward --dry-run\` on the release's source)
+          - [ ] \`patches/0002\` (lld, llvm/llvm-project#245888): is the fix in this release? If so, drop the patch
+          - [ ] nothing in the changes that needs a look (RISC-V, lld, compiler-rt, libc++)
+
+          Opened by .github/workflows/llvm-watch.yml. Close this issue to skip this version.
+          EOF
+          )
+          gh issue create --repo "$REPO" --title "$title" --body "$body"
