@@ -107,6 +107,7 @@ jobs:
 
       - name: Tools (macOS)
         if: runner.os == 'macOS'
+        timeout-minutes: 15
         run: brew install ninja ccache
 
       - name: Tools (Windows)
