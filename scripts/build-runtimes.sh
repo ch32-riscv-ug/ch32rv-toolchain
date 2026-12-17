@@ -41,6 +41,11 @@ VARIANTS=(
   "rv32imac_xwchc/ilp32 rv32imac_zicsr_xwchc ilp32"
   "rv32imafc/ilp32f rv32imafc_zicsr ilp32f"
   "rv32imafc_xwchc/ilp32f rv32imafc_zicsr_xwchc ilp32f"
+  # No compressed instructions at all (no C, Zca, Zcf or XW): the H41x's V5F,
+  # whose branch predictor (NLP) can take the upper half of a 32-bit
+  # instruction for a 16-bit jump and run from there unless every
+  # instruction starts on a 4-byte boundary.
+  "rv32imaf/ilp32f rv32imaf_zicsr ilp32f"
 )
 # Size first, as the sketches are built.
 OPT="-Oz -ffunction-sections -fdata-sections"
@@ -182,6 +187,10 @@ EOF
   ( cd "$out/lib" && rm -f libc++experimental.a libc++.modules.json libdummyhost.a \
       libg.a libnosys.a picolibc*.ld picolibcpp*.ld )
 done
+
+# The build without compressed instructions must hold none: not one 16-bit
+# instruction in any of its libraries (hand-written assembly included).
+"$ROOT/scripts/check-no-compressed.sh" "$BIN/llvm-objdump" "$RUNTIMES"/rv32imaf/ilp32f/lib/*.a
 
 # The headers come out the same for every variant (checked here): one copy.
 # picolibc's go to the "common" multilib, which matches every target

@@ -25,6 +25,8 @@ Variants:
   Flags: [--target=riscv32-unknown-unknown-elf, -mabi=ilp32f, -fch32-rv32imafc]
 - Dir: rv32imafc_xwchc/ilp32f
   Flags: [--target=riscv32-unknown-unknown-elf, -mabi=ilp32f, -fch32-rv32imafc-xw]
+- Dir: rv32imaf/ilp32f
+  Flags: [--target=riscv32-unknown-unknown-elf, -mabi=ilp32f, -fch32-rv32imaf]
 Mappings:
 # rv32e with C, any of zicsr / zmmul (CH32V003, the V00x, M007)
 - Match: -march=rv32e2p0_c2p0(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zca[0-9p]+)?
@@ -46,3 +48,8 @@ Mappings:
   Flags: [-fch32-rv32imafc]
 - Match: -march=rv32i2p1_m2p0_a2p1_f2p2_c2p0(_b[0-9p]+)?(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zaamo[0-9p]+)?(_zalrsc[0-9p]+)?(_zca[0-9p]+)?(_zcf[0-9p]+)?(_zba[0-9p]+)?(_zbb[0-9p]+)?(_zbs[0-9p]+)?_xwchc[0-9p]+
   Flags: [-fch32-rv32imafc-xw]
+# rv32imaf without any compressed instructions, and with B (the H41x's V5F:
+# its branch predictor misreads the upper half of a 32-bit instruction as a
+# 16-bit jump unless every instruction is 4-byte aligned)
+- Match: -march=rv32i2p1_m2p0_a2p1_f2p2(_b[0-9p]+)?(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zaamo[0-9p]+)?(_zalrsc[0-9p]+)?(_zba[0-9p]+)?(_zbb[0-9p]+)?(_zbs[0-9p]+)?
+  Flags: [-fch32-rv32imaf]

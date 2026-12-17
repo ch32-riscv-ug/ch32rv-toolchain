@@ -37,9 +37,16 @@ CH32 の Arduino コア（ArduinoCore-CH32RV）が Arduino のボードマネー
 | `rv32imc/ilp32`、`rv32imc_xwchc/ilp32` | rv32imc | CH32V205、M030 |
 | `rv32imac/ilp32`、`rv32imac_xwchc/ilp32` | rv32imac | V103（XW が無い）、V20x、L103、X035、V407 |
 | `rv32imafc/ilp32f`、`rv32imafc_xwchc/ilp32f` | rv32imafc | V30x、X315、H41x |
+| `rv32imaf/ilp32f` | rv32imaf（圧縮命令なし） | H41x の V5F |
 
 どの命令セットにも、WCH の XW 付きの版と XW 無しの版があります。`-march` に `_xwchc` が
 あれば XW 付きの版が選ばれます。XW を持たないのは QingKe V3A（CH32V103）だけです。
+
+`rv32imaf/ilp32f` には 16 ビット命令が 1 つもありません（C・Zca・Zcf・XW なし。ビルド時に
+確認しています）。H41x の V5F 向けです。V5F の分岐予測は、全ての命令が 4 バイト境界に
+並んでいないと、32 ビット命令の上半分を 16 ビットのジャンプと読み違えることがあります。
+`rv32imaf_zicsr_zba_zbb_zbs` のように `c` を含まない `-march` でこの版が選ばれます。
+プログラム自身のコードと起動コードも同じ `-march` でビルドしてください。
 
 ライブラリは `-Oz` でビルドします。picolibc の printf / scanf は、整数だけの版を
 既定にしています（浮動小数の版は `__f_vfprintf`、`__d_vfprintf` などで選べます）。

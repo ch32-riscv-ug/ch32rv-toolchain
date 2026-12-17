@@ -36,10 +36,18 @@ Only the RISCV backend is built. clang reads
 | `rv32imc/ilp32`, `rv32imc_xwchc/ilp32` | rv32imc | CH32V205, M030 |
 | `rv32imac/ilp32`, `rv32imac_xwchc/ilp32` | rv32imac | V103 (no XW), V20x, L103, X035, V407 |
 | `rv32imafc/ilp32f`, `rv32imafc_xwchc/ilp32f` | rv32imafc | V30x, X315, H41x |
+| `rv32imaf/ilp32f` | rv32imaf, no compressed instructions | H41x's V5F |
 
 Each instruction set has a build with WCH's XW and one without: a
 `-march` with `_xwchc` takes the first. Every QingKe core but the V3A
 (CH32V103) has XW.
+
+`rv32imaf/ilp32f` has no 16-bit instruction at all (no C, Zca, Zcf or XW;
+checked when it is built): the H41x's V5F, whose branch predictor can take
+the upper half of a 32-bit instruction for a 16-bit jump unless every
+instruction starts on a 4-byte boundary. A `-march` without `c`, such as
+`rv32imaf_zicsr_zba_zbb_zbs`, selects it; the program's own code and startup
+need the same `-march`.
 
 The libraries are built at `-Oz`. picolibc's printf / scanf default to the
 integer-only variants (the floating-point ones are `__f_vfprintf`,

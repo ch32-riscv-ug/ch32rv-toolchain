@@ -79,7 +79,8 @@ EOF
 # -fuse-ld): the host's GNU ld cannot link RISC-V, so a wrong default fails here.
 for m in "rv32ec ilp32e" "rv32ec_zicsr_xwchc ilp32e" "rv32ec_zmmul_zicsr_xwchc ilp32e" \
          "rv32imc_zicsr ilp32" "rv32imc_zicsr_xwchc ilp32" "rv32imac_zicsr ilp32" "rv32imac_zicsr_xwchc ilp32" \
-         "rv32imafc_zicsr ilp32f" "rv32imafc_zicsr_xwchc ilp32f"; do
+         "rv32imafc_zicsr ilp32f" "rv32imafc_zicsr_xwchc ilp32f" \
+         "rv32imaf_zicsr ilp32f" "rv32imaf_zicsr_zba_zbb_zbs ilp32f"; do
   set -- $m
   "$STAGE/bin/clang++$ext" --target=riscv32-unknown-elf -march="$1" -mabi="$2" -Oz \
     -fno-exceptions -fno-rtti -nostartfiles \
@@ -87,6 +88,10 @@ for m in "rv32ec ilp32e" "rv32ec_zicsr_xwchc ilp32e" "rv32ec_zmmul_zicsr_xwchc i
     -nostdlib -lc++ -lc -lclang_rt.builtins
   "$STAGE/bin/llvm-size$ext" "$WORK/smoke-$1.elf" | tail -n 1
 done
+# Without C, the whole program - the libraries linked in too - has no 16-bit
+# instruction (the H41x's V5F).
+"$ROOT/scripts/check-no-compressed.sh" "$STAGE/bin/llvm-objdump$ext" \
+  "$WORK/smoke-rv32imaf_zicsr.elf" "$WORK/smoke-rv32imaf_zicsr_zba_zbb_zbs.elf"
 "$STAGE/bin/riscv32-unknown-elf-gdb$ext" -batch -nx -ex "info line main" "$WORK/smoke-rv32imac_zicsr.elf"
 
 # 3. Pack.
