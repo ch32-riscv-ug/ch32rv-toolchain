@@ -51,7 +51,7 @@ jobs:
     needs: versions
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Tools
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
@@ -74,7 +74,7 @@ jobs:
           scripts/build-runtimes.sh "$RUNNER_TEMP/llvm" "$LLVM_SRC"
           tar -czf runtimes.tar.gz -C "$RUNNER_TEMP/llvm" lib/clang-runtimes include/c++ licenses
           ls -l runtimes.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: runtimes
           path: runtimes.tar.gz
@@ -97,7 +97,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Tools (Linux)
         if: runner.os == 'Linux'
@@ -112,9 +112,31 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install -y ninja
 
+      # vcvars64.bat's environment for the later steps: changed variables to
+      # GITHUB_ENV, new PATH entries to GITHUB_PATH (what msvc-dev-cmd did;
+      # it has no Node 24 release).
       - name: MSVC environment
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "no Visual Studio with the x64 C++ tools" }
+          $before = @{}
+          Get-ChildItem env: | ForEach-Object { $before[$_.Name] = $_.Value }
+          $after = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set"
+          if ($LASTEXITCODE) { throw "vcvars64.bat failed" }
+          $oldPath = $env:Path -split ';'
+          foreach ($line in $after) {
+            $name, $value = $line -split '=', 2
+            if ($name -eq 'Path') {
+              $new = @($value -split ';' | Where-Object { $_ -and $oldPath -notcontains $_ })
+              [array]::Reverse($new)
+              $new | Add-Content $env:GITHUB_PATH
+            } elseif ($before[$name] -ne $value) {
+              "$name=$value" | Add-Content $env:GITHUB_ENV
+            }
+          }
+          Get-Content $env:GITHUB_PATH
 
       # GDB on Windows is a MinGW program (GDB does not build with MSVC).
       - name: MSYS2 (Windows)
@@ -129,7 +151,7 @@ jobs:
       # that stops late (packing, the smoke test) leaves the next one fast.
       - name: ccache (restore)
         if: runner.os != 'Windows'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-${{ matrix.target }}-${{ needs.versions.outputs.llvm }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -146,7 +168,7 @@ jobs:
 
       - name: ccache (save)
         if: always() && runner.os != 'Windows'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-${{ matrix.target }}-${{ needs.versions.outputs.llvm }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -161,7 +183,7 @@ jobs:
         shell: msys2 {0}
         run: scripts/build-gdb.sh "$(cygpath -u "$GITHUB_WORKSPACE")/work/stage/ch32rv-toolchain" x86_64-w64-mingw32
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: runtimes
           path: runtimes
@@ -170,7 +192,7 @@ jobs:
         shell: bash
         run: scripts/pack.sh "${{ needs.versions.outputs.pkg }}" "${{ matrix.target }}" runtimes/runtimes.tar.gz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
           path: dist/*
@@ -180,8 +202,8 @@ jobs:
     needs: [versions, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: "*-*-*"
           path: dist
