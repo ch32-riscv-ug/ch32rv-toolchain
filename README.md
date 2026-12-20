@@ -81,8 +81,8 @@ $TC/bin/llvm-objcopy -O binary app.elf app.bin
 - **`-march` picks the libraries.** clang reads
   `lib/clang-runtimes/multilib.yaml` and links the build for the
   instruction set, with XW when `-march` has `_xwchc` (table above).
-  Extensions on top (`_zmmul`, `_zba_zbb_zbs`) are fine. lld is the default
-  linker.
+  Extensions on top (`_zmmul`, `_b` or `_zba_zbb_zbs`; on rv32imac also
+  the V407's `_zve64x`, `_zvbb`) are fine. lld is the default linker.
 - **Libraries to name.** With `-nostdlib`: `-lc` (picolibc; `-lm` is an
   empty stub), `-lclang_rt.builtins` (soft float, 64-bit division,
   `__riscv_save_N` for `-msave-restore`), and for C++ `-lc++ -lc++abi` before

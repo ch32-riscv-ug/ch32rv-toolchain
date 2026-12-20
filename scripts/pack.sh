@@ -79,6 +79,7 @@ EOF
 # -fuse-ld): the host's GNU ld cannot link RISC-V, so a wrong default fails here.
 for m in "rv32ec ilp32e" "rv32ec_zicsr_xwchc ilp32e" "rv32ec_zmmul_zicsr_xwchc ilp32e" \
          "rv32imc_zicsr ilp32" "rv32imc_zicsr_xwchc ilp32" "rv32imac_zicsr ilp32" "rv32imac_zicsr_xwchc ilp32" \
+         "rv32imac_zicsr_b_xwchc ilp32" \
          "rv32imafc_zicsr ilp32f" "rv32imafc_zicsr_xwchc ilp32f" \
          "rv32imaf_zicsr ilp32f" "rv32imaf_zicsr_zba_zbb_zbs ilp32f"; do
   set -- $m

@@ -38,10 +38,12 @@ Mappings:
   Flags: [-fch32-rv32imc]
 - Match: -march=rv32i2p1_m2p0_c2p0(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zca[0-9p]+)?_xwchc[0-9p]+
   Flags: [-fch32-rv32imc-xw]
-# rv32imac (V103 without XW; V20x / L103 / X035 / V407 with it)
-- Match: -march=rv32i2p1_m2p0_a2p1_c2p0(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zaamo[0-9p]+)?(_zalrsc[0-9p]+)?(_zca[0-9p]+)?
+# rv32imac (V103 without XW; V20x / L103 / X035 / V407 with it), with or
+# without B and the V407's vector extensions (Zve64x, Zvbb): B and vectors
+# leave ilp32's calls as they are, so the scalar library serves them
+- Match: -march=rv32i2p1_m2p0_a2p1_c2p0(_b[0-9p]+)?(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zaamo[0-9p]+)?(_zalrsc[0-9p]+)?(_zca[0-9p]+)?(_zba[0-9p]+)?(_zbb[0-9p]+)?(_zbs[0-9p]+)?(_zvbb[0-9p]+)?(_zve32x[0-9p]+)?(_zve64x[0-9p]+)?(_zvkb[0-9p]+)?(_zvl32b[0-9p]+)?(_zvl64b[0-9p]+)?
   Flags: [-fch32-rv32imac]
-- Match: -march=rv32i2p1_m2p0_a2p1_c2p0(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zaamo[0-9p]+)?(_zalrsc[0-9p]+)?(_zca[0-9p]+)?_xwchc[0-9p]+
+- Match: -march=rv32i2p1_m2p0_a2p1_c2p0(_b[0-9p]+)?(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zaamo[0-9p]+)?(_zalrsc[0-9p]+)?(_zca[0-9p]+)?(_zba[0-9p]+)?(_zbb[0-9p]+)?(_zbs[0-9p]+)?(_zvbb[0-9p]+)?(_zve32x[0-9p]+)?(_zve64x[0-9p]+)?(_zvkb[0-9p]+)?(_zvl32b[0-9p]+)?(_zvl64b[0-9p]+)?_xwchc[0-9p]+
   Flags: [-fch32-rv32imac-xw]
 # rv32imafc, and with B (V30x / X315 / H41x)
 - Match: -march=rv32i2p1_m2p0_a2p1_f2p2_c2p0(_b[0-9p]+)?(_zicsr[0-9p]+)?(_zmmul[0-9p]+)?(_zaamo[0-9p]+)?(_zalrsc[0-9p]+)?(_zca[0-9p]+)?(_zcf[0-9p]+)?(_zba[0-9p]+)?(_zbb[0-9p]+)?(_zbs[0-9p]+)?

@@ -79,7 +79,8 @@ $TC/bin/llvm-objcopy -O binary app.elf app.bin
 
 - **ライブラリは `-march` で選ばれます。** clang が `lib/clang-runtimes/multilib.yaml` を
   読み、命令セットに合う版をリンクします。`-march` に `_xwchc` があれば XW 付きの版です
-  （上の表）。`_zmmul` や `_zba_zbb_zbs` を足すのはかまいません。リンカーは既定で lld です。
+  （上の表）。`_zmmul`、`_b`（`_zba_zbb_zbs`）、rv32imac なら V407 の `_zve64x` や `_zvbb` を
+  足すのはかまいません。リンカーは既定で lld です。
 - **リンクで名前を挙げるライブラリ。** `-nostdlib` のときは `-lc`（picolibc。`-lm` は空）、
   `-lclang_rt.builtins`（ソフトウェアの浮動小数点、64 bit の割り算、`-msave-restore` の
   `__riscv_save_N`）、C++ ならその前に `-lc++ -lc++abi`。`-nostdlib` を付けなければ clang が
