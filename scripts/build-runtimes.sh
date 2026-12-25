@@ -25,6 +25,9 @@ PICOLIBC_FIXES=(
   # chunk_end(): malloc never grew a free chunk at the top of the heap, it
   # always asked sbrk for a whole new one (1.8.12).
   d7aed5d1a5ece31123d9ec195019cfff5b701925
+  # realloc never grew a block into the free one right after it, it always
+  # moved it (1.8.12).
+  a52293caf46e38fc26137b852ebcc246621dfd7d
 )
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 BIN=$INSTALL/bin
