@@ -72,8 +72,9 @@ int main() {
   o << 12 << ' ' << std::hex << 255 << ' ' << std::setprecision(9) << 1.5 << ' ' << 2.5L;
   std::istringstream i(o.str());
   int n = 0;
-  i >> n;
-  std::cout << o.str() << n << std::endl;
+  long double m = 0;
+  i >> n >> std::get_money(m);
+  std::cout << o.str() << n << std::put_money(m) << std::endl;
   return 0;
 }
 extern "C" void _start(void) { std::exit(main()); }

@@ -15,6 +15,10 @@ file libc++ includes when it is built for picolibc, out of:
   does for Linux but not for a bare-metal target.
 - libcxx-picolibc-format.inc, formatting on picolibc's own double printf.
 
+And sends the two calls in libc++'s money.h that go to the C library's own
+snprintf and sscanf through that header like the rest: with a long double,
+picolibc's print 0 and read nothing.
+
 Nothing here names a version: a new LLVM or picolibc is picked up by the next
 build, which stops here if a piece is no longer found.
 """
@@ -31,6 +35,12 @@ here = os.path.dirname(os.path.abspath(__file__))
 def read(path):
     with open(path, encoding="utf-8") as f:
         return f.read()
+
+
+def write(path, text):
+    if not os.path.exists(path) or read(path) != text:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
 
 
 def preprocess(*args):
@@ -66,5 +76,17 @@ out += base.replace(formatting,
                     "_LIBCPP_BEGIN_NAMESPACE_STD\nnamespace __locale {\n"
                     + read(os.path.join(here, "libcxx-picolibc-format.inc"))
                     + "} // namespace __locale\n_LIBCPP_END_NAMESPACE_STD\n")
-with open(os.path.join(support, "newlib.h"), "w", encoding="utf-8") as f:
-    f.write(out)
+write(os.path.join(support, "newlib.h"), out)
+
+money_h = os.path.join(src_dir, "libcxx/include/__locale_dir/money.h")
+money = read(money_h)
+for old, new in (
+    ('snprintf(__bb, __bs, "%.0Lf", __units)',
+     '__locale::__snprintf(__bb, __bs, _LIBCPP_GET_C_LOCALE, "%.0Lf", __units)'),
+    ('if (sscanf(__nc_in, "%Lf", &__v) != 1)',
+     'char* __end;\n    __v = __locale::__strtold(__nc_in, &__end, _LIBCPP_GET_C_LOCALE);\n    if (__end == __nc_in)'),
+):
+    if money.count(old) + money.count(new) != 1:  # new: an earlier variant's run
+        sys.exit(f"{sys.argv[0]}: money.h no longer has {old} once")
+    money = money.replace(old, new)
+write(money_h, money)

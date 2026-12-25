@@ -106,7 +106,7 @@ $TC/bin/llvm-objcopy -O binary app.elf app.bin
   and without wide characters. Including them costs nothing; using a stream
   adds about 70 KB of code, more than the small parts have. They print
   floating point whatever `vfprintf` is linked, `long double` with the
-  precision of a `double`. `std::put_money` / `std::get_money` do not work.
+  precision of a `double`.
 - **Interrupt handlers:** `__attribute__((interrupt("WCH-Interrupt-fast")))`
   as in WCH's EVT, when the startup code turns HPE on (INTSYSCR bit 0); keep
   the nesting within HPE's depth (2 levels, 3 on QingKe V4). Plain
