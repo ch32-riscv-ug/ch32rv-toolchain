@@ -51,7 +51,9 @@ CH32 の Arduino コア（ArduinoCore-CH32RV）が Arduino のボードマネー
 ライブラリは `-Oz` でビルドします。picolibc の printf / scanf は、整数だけの版を
 既定にしています（浮動小数の版は `__f_vfprintf`、`__d_vfprintf` などで選べます）。
 例外、RTTI、スレッドの無い libc++ で、`new` / `delete` は持ちません
-（プログラム側で定義します）。
+（プログラム側で定義します）。picolibc の main にあってリリースにまだ無い修正は、
+コミット単位で足しています（`scripts/build-runtimes.sh` の `PICOLIBC_FIXES`。
+アーカイブに入ったものは `licenses/picolibc/VERSION` にあります）。
 
 clang には WCH の `__attribute__((interrupt("WCH-Interrupt-fast")))` を足して
 あります（`patches/`）。HPE（ハードウェアのレジスタ退避）を有効にした QingKe の

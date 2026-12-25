@@ -52,7 +52,9 @@ need the same `-march`.
 The libraries are built at `-Oz`. picolibc's printf / scanf default to the
 integer-only variants (the floating-point ones are `__f_vfprintf`,
 `__d_vfprintf` and so on). libc++ has no exceptions, RTTI or threads, and
-leaves `new` / `delete` to the program.
+leaves `new` / `delete` to the program. Fixes that picolibc's main has and
+its release does not are added by commit (`PICOLIBC_FIXES` in
+`scripts/build-runtimes.sh`; an archive's are in `licenses/picolibc/VERSION`).
 
 clang carries WCH's `__attribute__((interrupt("WCH-Interrupt-fast")))`
 (`patches/`): on a QingKe core with HPE (the hardware register save) on, the

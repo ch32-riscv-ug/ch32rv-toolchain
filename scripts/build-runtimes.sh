@@ -18,6 +18,14 @@ SRC=$(cd "${2:?llvm-project source dir}" && pwd)
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${WORK:-$ROOT/work}
 PICOLIBC_VERSION=${PICOLIBC_VERSION:-1.8.12}
+# Fixes taken from picolibc's main, by commit: each is fetched and applied to
+# the release's source below. One that a newer release has is skipped; then
+# drop it here.
+PICOLIBC_FIXES=(
+  # chunk_end(): malloc never grew a free chunk at the top of the heap, it
+  # always asked sbrk for a whole new one (1.8.12).
+  d7aed5d1a5ece31123d9ec195019cfff5b701925
+)
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 BIN=$INSTALL/bin
 RUNTIMES=$INSTALL/lib/clang-runtimes
@@ -60,6 +68,17 @@ if [ ! -d "$PICO_SRC" ]; then
   tar -xJf "$WORK/picolibc.tar.xz" -C "$WORK"
   rm -f "$WORK/picolibc.tar.xz"
 fi
+for c in "${PICOLIBC_FIXES[@]}"; do
+  p=$WORK/picolibc-$c.patch
+  curl -fsSL -o "$p" "https://github.com/picolibc/picolibc/commit/$c.patch"
+  # Reversing it works: the source has it already.
+  if patch -d "$PICO_SRC" -p1 -R --force --fuzz=0 --dry-run < "$p" >/dev/null; then
+    echo "== picolibc $PICOLIBC_VERSION already has $c"
+  else
+    echo "== picolibc $PICOLIBC_VERSION + $c"
+    patch -d "$PICO_SRC" -p1 --forward --fuzz=0 < "$p"
+  fi
+done
 
 cp "$ROOT/scripts/multilib.yaml" "$RUNTIMES/multilib.yaml"
 
@@ -222,6 +241,8 @@ done
 # and libc++ are LLVM's, under its LICENSE.TXT.
 mkdir -p "$INSTALL/licenses/picolibc"
 cp "$PICO_SRC/COPYING.picolibc" "$INSTALL/licenses/picolibc/COPYING.picolibc"
-echo "picolibc $PICOLIBC_VERSION" > "$INSTALL/licenses/picolibc/VERSION"
+{ echo "picolibc $PICOLIBC_VERSION"
+  for c in "${PICOLIBC_FIXES[@]}"; do echo "  with $c from its main"; done
+} > "$INSTALL/licenses/picolibc/VERSION"
 
 echo "runtimes in $RUNTIMES"
