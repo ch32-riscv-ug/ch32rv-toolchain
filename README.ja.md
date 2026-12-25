@@ -96,6 +96,10 @@ $TC/bin/llvm-objcopy -O binary app.elf app.bin
 - **C++:** 例外、RTTI、スレッドの無い libc++ です。`-fno-exceptions -fno-rtti` で
   コンパイルします。`operator new` / `delete` は定義していないので、プログラム側で
   （`malloc()` の上に）定義します。
+- **ストリーム:** `<iostream>` や `<sstream>` などが使えます（"C" ロケールだけで、ワイド文字は
+  ありません）。include するだけなら大きさは変わりませんが、ストリームを使うとコードが約 70 KB
+  増えるので、小さい品種には入りません。小数は、どの `vfprintf` をリンクしていても出力できます
+  （`long double` は `double` の精度）。`std::put_money` / `std::get_money` は動きません。
 - **割り込みの関数:** 起動のコードで HPE を有効にしたなら（INTSYSCR の bit 0）、WCH の EVT と
   同じく `__attribute__((interrupt("WCH-Interrupt-fast")))` が使えます。入れ子の深さは HPE の
   段数（2 段、QingKe V4 は 3 段）以内にします。HPE を使わないなら、普通の

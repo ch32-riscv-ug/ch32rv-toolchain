@@ -56,13 +56,37 @@ int main() {
 }
 extern "C" void _start(void) { std::exit(main()); }
 EOF
-# What picolibc leaves to the program: stdout / stderr (libc++'s abort
-# message), _exit() and the heap's sbrk().
+# The streams, in strict C++17 (picolibc's headers hide more there).
+cat > "$WORK/smoke-io.cpp" <<'EOF'
+#include <cstdlib>
+#include <iomanip>
+#include <iostream>
+#include <new>
+#include <sstream>
+void *operator new(std::size_t n) { return std::malloc(n ? n : 1); }
+void operator delete(void *p) noexcept { std::free(p); }
+void operator delete(void *p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void *p) noexcept { std::free(p); }
+int main() {
+  std::ostringstream o;
+  o << 12 << ' ' << std::hex << 255 << ' ' << std::setprecision(9) << 1.5 << ' ' << 2.5L;
+  std::istringstream i(o.str());
+  int n = 0;
+  i >> n;
+  std::cout << o.str() << n << std::endl;
+  return 0;
+}
+extern "C" void _start(void) { std::exit(main()); }
+EOF
+# What picolibc leaves to the program: stdin / stdout / stderr (the streams,
+# libc++'s abort message), _exit() and the heap's sbrk().
 cat > "$WORK/smoke-glue.c" <<'EOF'
 #include <stdio.h>
 #include <stddef.h>
 static int put(char c, FILE *f) { (void)f; return (unsigned char)c; }
-static FILE out = FDEV_SETUP_STREAM(put, NULL, NULL, _FDEV_SETUP_WRITE);
+static int get(FILE *f) { (void)f; return _FDEV_EOF; }
+static FILE out = FDEV_SETUP_STREAM(put, get, NULL, _FDEV_SETUP_RW);
+FILE *const stdin = &out;
 FILE *const stdout = &out;
 FILE *const stderr = &out;
 void _exit(int code) { (void)code; for (;;) { } }
@@ -88,11 +112,18 @@ for m in "rv32ec ilp32e" "rv32ec_zicsr_xwchc ilp32e" "rv32ec_zmmul_zicsr_xwchc i
     -x c++ "$WORK/smoke.cpp" -x c "$WORK/smoke-glue.c" -o "$WORK/smoke-$1.elf" \
     -nostdlib -lc++ -lc -lclang_rt.builtins
   "$STAGE/bin/llvm-size$ext" "$WORK/smoke-$1.elf" | tail -n 1
+  "$STAGE/bin/clang++$ext" --target=riscv32-unknown-elf -march="$1" -mabi="$2" -Oz \
+    -std=c++17 -fno-exceptions -fno-rtti -c "$WORK/smoke-io.cpp" -o "$WORK/smoke-io-$1.o"
+  "$STAGE/bin/clang++$ext" --target=riscv32-unknown-elf -march="$1" -mabi="$2" -Oz \
+    -nostartfiles -Wl,--gc-sections "$WORK/smoke-io-$1.o" -x c "$WORK/smoke-glue.c" \
+    -o "$WORK/smoke-io-$1.elf" -nostdlib -lc++ -lc++abi -lc -lclang_rt.builtins
+  "$STAGE/bin/llvm-size$ext" "$WORK/smoke-io-$1.elf" | tail -n 1
 done
 # Without C, the whole program - the libraries linked in too - has no 16-bit
 # instruction (the H41x's V5F).
 "$ROOT/scripts/check-no-compressed.sh" "$STAGE/bin/llvm-objdump$ext" \
-  "$WORK/smoke-rv32imaf_zicsr.elf" "$WORK/smoke-rv32imaf_zicsr_zba_zbb_zbs.elf"
+  "$WORK/smoke-rv32imaf_zicsr.elf" "$WORK/smoke-rv32imaf_zicsr_zba_zbb_zbs.elf" \
+  "$WORK/smoke-io-rv32imaf_zicsr.elf" "$WORK/smoke-io-rv32imaf_zicsr_zba_zbb_zbs.elf"
 "$STAGE/bin/riscv32-unknown-elf-gdb$ext" -batch -nx -ex "info line main" "$WORK/smoke-rv32imac_zicsr.elf"
 
 # 3. Pack.

@@ -139,9 +139,16 @@ EOF
   ninja -C "$b" -j "$JOBS" install
 
   # 3. libc++ and libc++abi over that picolibc: no exceptions, no RTTI, no
-  #    threads, no locale or wide characters - as the sketches are compiled
+  #    threads, no wide characters - as the sketches are compiled
   #    (-fno-exceptions -fno-rtti). new / delete stay with the program
   #    (the Arduino core defines them over malloc).
+  #    With localization, which is what <iostream>, <sstream> and <regex>
+  #    need: a program that uses none of them is byte for byte the same, and
+  #    without it their headers are installed all the same, empty, so a
+  #    library that asks __has_include(<ostream>) (ArduinoJson) did not
+  #    compile. The header between libc++ and picolibc is generated.
+  # shellcheck disable=SC2086
+  "$ROOT/scripts/libcxx-picolibc-locale.py" "$SRC" "$BIN/clang" $flags -isystem "$out/include"
   b=$WORK/cxx-$tag
   rm -rf "$b"
   cmake -G Ninja -S "$SRC/runtimes" -B "$b" \
@@ -163,7 +170,8 @@ EOF
     -DLIBCXX_ENABLE_EXCEPTIONS=OFF -DLIBCXX_ENABLE_RTTI=OFF \
     -DLIBCXX_ENABLE_THREADS=OFF -DLIBCXX_ENABLE_MONOTONIC_CLOCK=OFF \
     -DLIBCXX_ENABLE_FILESYSTEM=OFF -DLIBCXX_ENABLE_RANDOM_DEVICE=OFF \
-    -DLIBCXX_ENABLE_LOCALIZATION=OFF -DLIBCXX_ENABLE_WIDE_CHARACTERS=OFF \
+    -DRUNTIMES_USE_LIBC=picolibc \
+    -DLIBCXX_ENABLE_LOCALIZATION=ON -DLIBCXX_ENABLE_WIDE_CHARACTERS=OFF \
     -DLIBCXX_ENABLE_TIME_ZONE_DATABASE=OFF \
     -DLIBCXX_ENABLE_NEW_DELETE_DEFINITIONS=OFF \
     -DLIBCXX_INCLUDE_BENCHMARKS=OFF -DLIBCXX_INCLUDE_TESTS=OFF \
